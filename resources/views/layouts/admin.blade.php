@@ -25,6 +25,19 @@
     <!-- Axios -->
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
+    <script>
+        // Ensure axios has CSRF token header even if frontend assets weren't rebuilt
+        (function () {
+            if (window.axios) {
+                var tokenMeta = document.head.querySelector('meta[name="csrf-token"]');
+                if (tokenMeta) {
+                    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = tokenMeta.content;
+                }
+                window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+            }
+        })();
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 

@@ -90,7 +90,7 @@
                                             class="btn btn-outline-warning rounded-pill me-1" title="Edit"><i
                                                 class="bi bi-pencil"></i></a>
                                         <button class="btn btn-outline-danger rounded-pill me-1 delete-mahasiswa"
-                                            data-id="{{ $m->id }}" data-name="{{ $m->name }}" title="Hapus"><i
+                                            data-id="{{ $m->id }}" data-name="{{ $m->name }}" data-delete-url="{{ route('admin.mahasiswa.destroy', $m->id) }}" title="Hapus"><i
                                                 class="bi bi-trash"></i></button>
                                         <button class="btn btn-outline-purple rounded-pill toggle-active" data-id="{{ $m->id }}"
                                             data-name="{{ $m->name }}" data-active="{{ $m->is_active ? '1' : '0' }}"
@@ -119,9 +119,24 @@
             btn.addEventListener('click', function () {
                 let id = this.dataset.id, name = this.dataset.name;
                 Swal.fire({ title: `Hapus mahasiswa ${name}?`, text: "Data tidak dapat dikembalikan!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, hapus!', cancelButtonText: 'Batal' }).then(result => {
-                    if (result.isConfirmed) {
-                        axios.delete(`/admin/mahasiswa/${id}`).then(res => { if (res.data.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload()); else Swal.fire('Gagal', res.data.message, 'error'); }).catch(() => Swal.fire('Error', 'Terjadi kesalahan', 'error'));
-                    }
+                        if (result.isConfirmed) {
+                            if (!id) return Swal.fire('Error', 'ID mahasiswa tidak valid', 'error');
+                            const deleteUrl = this.dataset.deleteUrl || `/admin/mahasiswa/${id}`;
+                            // Use POST with _method=DELETE to maximize compatibility with servers that may not accept raw DELETE
+                            const fd = new FormData(); fd.append('_method', 'DELETE');
+                            axios.post(deleteUrl, fd)
+                                .then(res => {
+                                    if (res.data?.success) {
+                                        Swal.fire('Terhapus!', res.data.message || 'Mahasiswa terhapus', 'success').then(() => location.reload());
+                                    } else {
+                                        Swal.fire('Gagal', res.data?.message || 'Gagal menghapus mahasiswa', 'error');
+                                    }
+                                })
+                                .catch(err => {
+                                    const msg = err.response?.data?.message || (err.response?.data?.errors ? Object.values(err.response.data.errors).flat().join('\n') : null);
+                                    Swal.fire('Error', msg || 'Terjadi kesalahan saat menghapus', 'error');
+                                });
+                        }
                 });
             });
         });

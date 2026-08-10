@@ -243,12 +243,13 @@
                     cancelButtonText: 'Batal'
                 }).then(result => {
                     if (result.isConfirmed) {
-                        axios.delete(`/super-admin/periode/${id}`)
+                        const fd = new FormData(); fd.append('_method', 'DELETE');
+                        axios.post(`/super-admin/periode/${id}`, fd)
                             .then(res => {
-                                if (res.data.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload());
-                                else Swal.fire('Gagal', res.data.message, 'error');
+                                if (res.data?.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload());
+                                else Swal.fire('Gagal', res.data?.message || 'Gagal', 'error');
                             })
-                            .catch(() => Swal.fire('Error', 'Terjadi kesalahan', 'error'));
+                            .catch(err => { const msg = err.response?.data?.message || 'Terjadi kesalahan'; Swal.fire('Error', msg, 'error'); });
                     }
                 });
             });

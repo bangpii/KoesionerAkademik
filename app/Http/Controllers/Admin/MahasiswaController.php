@@ -166,8 +166,12 @@ class MahasiswaController extends Controller
     {
         if ($mahasiswa->role !== 'mahasiswa')
             abort(404);
-        $mahasiswa->delete();
-        return response()->json(['success' => true, 'message' => 'Mahasiswa berhasil dihapus']);
+        try {
+            $mahasiswa->delete();
+            return response()->json(['success' => true, 'message' => 'Mahasiswa berhasil dihapus']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menghapus mahasiswa: ' . $e->getMessage()], 500);
+        }
     }
 
     public function toggleActive(User $mahasiswa)

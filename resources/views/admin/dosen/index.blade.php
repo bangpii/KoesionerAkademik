@@ -141,9 +141,12 @@
             btn.addEventListener('click', function () {
                 let id = this.dataset.id, name = this.dataset.name;
                 Swal.fire({ title: `Hapus dosen ${name}?`, text: "Data tidak dapat dikembalikan!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, hapus!', cancelButtonText: 'Batal' }).then(result => {
-                    if (result.isConfirmed) {
-                        axios.delete(`/admin/dosen/${id}`).then(res => { if (res.data.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload()); else Swal.fire('Gagal', res.data.message, 'error'); }).catch(() => Swal.fire('Error', 'Terjadi kesalahan', 'error'));
-                    }
+                        if (result.isConfirmed) {
+                            const fd = new FormData(); fd.append('_method', 'DELETE');
+                            axios.post(`/admin/dosen/${id}`, fd)
+                                .then(res => { if (res.data?.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload()); else Swal.fire('Gagal', res.data?.message || 'Gagal', 'error'); })
+                                .catch(err => { const msg = err.response?.data?.message || 'Terjadi kesalahan'; Swal.fire('Error', msg, 'error'); });
+                        }
                 });
             });
         });

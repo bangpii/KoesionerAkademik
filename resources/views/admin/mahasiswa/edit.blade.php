@@ -95,10 +95,27 @@
         document.getElementById('editMahasiswaForm').addEventListener('submit', function (e) {
             e.preventDefault();
             let formData = new FormData(this);
+            // Add method override so Laravel recognizes PUT
+            formData.append('_method', 'PUT');
             let mhsId = {{ $mahasiswa->id }};
             axios.post('/admin/mahasiswa/' + mhsId, formData)
-                .then(response => { if (response.data.success) Swal.fire('Berhasil', response.data.message, 'success').then(() => window.location.href = '{{ route("admin.mahasiswa.index") }}'); })
-                .catch(error => { if (error.response && error.response.data.errors) { let msg = Object.values(error.response.data.errors).flat().join('\n'); Swal.fire('Validasi Gagal', msg, 'error'); } else Swal.fire('Error', 'Terjadi kesalahan', 'error'); });
+                .then(response => {
+                    if (response.data?.success) {
+                        Swal.fire('Berhasil', response.data.message || 'Mahasiswa diperbarui', 'success')
+                            .then(() => window.location.href = '{{ route("admin.mahasiswa.index") }}');
+                    } else {
+                        Swal.fire('Gagal', response.data?.message || 'Gagal memperbarui mahasiswa', 'error');
+                    }
+                })
+                .catch(error => {
+                    if (error.response && error.response.data && error.response.data.errors) {
+                        let msg = Object.values(error.response.data.errors).flat().join('\n');
+                        Swal.fire('Validasi Gagal', msg, 'error');
+                    } else {
+                        const msg = error.response?.data?.message || 'Terjadi kesalahan';
+                        Swal.fire('Error', msg, 'error');
+                    }
+                });
         });
     </script>
 @endpush

@@ -173,12 +173,13 @@
                     cancelButtonText: 'Batal'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        axios.delete('/super-admin/users/' + userId)
+                        const fd = new FormData(); fd.append('_method', 'DELETE');
+                        axios.post('/super-admin/users/' + userId, fd)
                             .then(response => {
-                                if (response.data.success) {
+                                if (response.data?.success) {
                                     Swal.fire('Terhapus!', response.data.message, 'success').then(() => location.reload());
                                 } else {
-                                    Swal.fire('Gagal', response.data.message, 'error');
+                                    Swal.fire('Gagal', response.data?.message || 'Gagal', 'error');
                                 }
                             })
                             .catch(error => {

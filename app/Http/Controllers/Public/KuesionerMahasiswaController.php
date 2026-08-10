@@ -14,49 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
-use Carbon\Carbon;
 
 class KuesionerMahasiswaController extends Controller
 {
-    /**
-     * Batas akhir akses sistem
-     * 26 Mei 2026
-     */
-    const EXPIRY_DATE = '2026-05-26';
-
-    /**
-     * Cek apakah sistem masih bisa diakses
-     * 
-     * @return bool
-     */
-    private function canAccess(): bool
-    {
-        $expiryDate = Carbon::parse(self::EXPIRY_DATE)->endOfDay();
-        $now = Carbon::now();
-
-        return $now->lessThanOrEqualTo($expiryDate);
-    }
-
-    /**
-     * Halaman akses ditolak (karena belum bayar)
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function accessDenied()
-    {
-        $expiryDate = Carbon::parse(self::EXPIRY_DATE)->format('d F Y');
-        return view('public.kuesioner.access_denied', compact('expiryDate'));
-    }
-
-    /**
-     * Halaman validasi NIM & tanggal lahir
-     */
+    
     public function showValidasiForm()
     {
-        // CEK TANGGAL - Jika melewati 26 Mei 2026, TAMPILKAN HALAMAN AKSES DITOLAK
-        if (!$this->canAccess()) {
-            return redirect()->route('public.access.denied');
-        }
+
 
         // Cek apakah ada periode aktif atau status global open
         $periodeAktif = KuesionerPeriode::where('is_active', true)
@@ -85,10 +49,7 @@ class KuesionerMahasiswaController extends Controller
      */
     public function validasi(Request $request)
     {
-        // CEK TANGGAL - Jika melewati 26 Mei 2026, TOLAK AKSES
-        if (!$this->canAccess()) {
-            return redirect()->route('public.access.denied');
-        }
+
 
         $validator = Validator::make($request->all(), [
             'nim' => 'required|string|max:20',
@@ -168,10 +129,7 @@ class KuesionerMahasiswaController extends Controller
      */
     public function isiForm()
     {
-        // CEK TANGGAL - Jika melewati 26 Mei 2026, TOLAK AKSES
-        if (!$this->canAccess()) {
-            return redirect()->route('public.access.denied');
-        }
+
 
         if (!Session::has('mahasiswa_id')) {
             return redirect()->route('public.validasi.form')->with('error', 'Silakan validasi ulang.');
@@ -237,16 +195,6 @@ class KuesionerMahasiswaController extends Controller
      */
     public function simpan(Request $request)
     {
-        // CEK TANGGAL - Jika melewati 26 Mei 2026, TOLAK AKSES
-        if (!$this->canAccess()) {
-            if ($request->ajax()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akses ditolak. Masa berlaku sistem telah berakhir.'
-                ], 403);
-            }
-            return redirect()->route('public.access.denied');
-        }
 
         // Debug log
         Log::info('Simpan request received', $request->all());

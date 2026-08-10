@@ -105,7 +105,10 @@
                 let id = this.dataset.id, teks = this.dataset.teks;
                 Swal.fire({ title: `Hapus pertanyaan?`, text: `"${teks}" akan dihapus`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, hapus!', cancelButtonText: 'Batal' }).then(result => {
                     if (result.isConfirmed) {
-                        axios.delete(`/admin/pertanyaan/${id}`).then(res => { if (res.data.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload()); else Swal.fire('Gagal', res.data.message, 'error'); }).catch(() => Swal.fire('Error', 'Terjadi kesalahan', 'error'));
+                        const fd = new FormData(); fd.append('_method', 'DELETE');
+                        axios.post(`/admin/pertanyaan/${id}`, fd)
+                            .then(res => { if (res.data?.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload()); else Swal.fire('Gagal', res.data?.message || 'Gagal', 'error'); })
+                            .catch(err => { const msg = err.response?.data?.message || 'Terjadi kesalahan'; Swal.fire('Error', msg, 'error'); });
                     }
                 });
             });

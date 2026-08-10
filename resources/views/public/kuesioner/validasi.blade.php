@@ -404,29 +404,8 @@
     <!-- Main Container - Langsung di tengah -->
     <div class="main-container">
 
-        @php
-            $expiryDate = \Carbon\Carbon::create(2026, 5, 26, 23, 59, 59);
-            $now = \Carbon\Carbon::now();
-            $canAccess = $now->lessThanOrEqualTo($expiryDate);
-            $remainingDays = $canAccess ? $now->diffInDays($expiryDate) : 0;
-        @endphp
 
-        <!-- Warning Banner - Jika Masa Berlaku Habis -->
-        @if(!$canAccess)
-        <div class="warning-banner">
-            <i class="bi bi-calendar-x-fill"></i>
-            <div class="warning-title">⚠️ AKSES DITOLAK</div>
-            <div class="warning-text">
-                Masa berlaku sistem kuesioner telah berakhir pada <strong>26 Mei 2026</strong>.
-                <br>Anda tidak dapat melanjutkan pengisian kuesioner.
-            </div>
-            <div class="contact-info">
-                <i class="bi bi-envelope-fill"></i> Silakan hubungi administrator untuk informasi lebih lanjut.
-            </div>
-        </div>
-        @endif
 
-        
 
         <!-- Form - DI TENGAH -->
         <div class="form-wrapper">
@@ -441,21 +420,17 @@
                 <div class="form-group">
                     <label class="form-label">NIM</label>
                     <input type="text" name="nim" class="form-input" placeholder="Masukkan NIM Anda"
-                        value="{{ old('nim') }}" {{ !$canAccess ? 'disabled' : '' }} required autofocus>
+                    value="{{ old('nim') }}" required autofocus>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Tanggal Lahir</label>
-                    <input type="date" name="tanggal_lahir" class="form-input" value="{{ old('tanggal_lahir') }}" 
-                        {{ !$canAccess ? 'disabled' : '' }} required>
+                    <input type="date" name="tanggal_lahir" class="form-input" value="{{ old('tanggal_lahir') }}"
+                    required>
                 </div>
 
-                <button type="submit" class="btn-submit" {{ !$canAccess ? 'disabled' : '' }}>
-                    @if($canAccess)
-                        <i class="bi bi-arrow-right-circle me-2"></i> Lanjutkan
-                    @else
-                        <i class="bi bi-lock-fill me-2"></i> Akses Ditolak
-                    @endif
+                <button type="submit" class="btn-submit">
+                    <i class="bi bi-arrow-right-circle me-2"></i> Lanjutkan
                 </button>
             </form>
 

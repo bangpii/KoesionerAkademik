@@ -40,10 +40,6 @@ Route::prefix('kuesioner')->name('public.')->group(function () {
     Route::post('/mahasiswa/isi', [KuesionerMahasiswaController::class, 'simpan'])->name('isi.simpan');
     Route::get('/mahasiswa/selesai', [KuesionerMahasiswaController::class, 'selesai'])->name('selesai');
 
-
-
-    // Route akses ditolak (TAMBAHKAN INI)
-    Route::get('/access-denied', [KuesionerMahasiswaController::class, 'accessDenied'])->name('access.denied');
 });
 
 // =========================================================================
@@ -54,6 +50,11 @@ Route::middleware(['auth'])->group(function () {
     // Dashboard redirect berdasarkan role
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
         return match ($user->role) {
             'super_admin' => redirect()->route('super.dashboard'),
             'admin' => redirect()->route('admin.dashboard'),

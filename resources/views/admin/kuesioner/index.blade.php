@@ -323,16 +323,29 @@
             let method = id ? 'PUT' : 'POST';
             let formData = new FormData(this);
             if (method === 'PUT') formData.append('_method', 'PUT');
+            // Ensure fields are present even if empty to avoid missing keys
+            if (!formData.has('target_prodi_id')) formData.append('target_prodi_id', '');
+            // Append CSRF token explicitly as well (fallback)
+            const tokenMeta = document.head.querySelector('meta[name="csrf-token"]');
+            if (tokenMeta) formData.append('_token', tokenMeta.content);
+
             Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             axios.post(url, formData)
                 .then(res => {
-                    if (res.data.success) Swal.fire('Berhasil', res.data.message, 'success').then(() => location.reload());
-                    else Swal.fire('Gagal', res.data.message, 'error');
+                    if (res.data?.success) {
+                        Swal.fire('Berhasil', res.data.message || 'Periode berhasil disimpan', 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('Gagal', res.data?.message || 'Gagal menyimpan periode', 'error');
+                        console.error('Save periode response:', res.data);
+                    }
                 })
                 .catch(err => {
+                    console.error('Save periode error:', err);
                     if (err.response?.data?.errors) {
                         let msg = Object.values(err.response.data.errors).flat().join('\n');
                         Swal.fire('Validasi Gagal', msg, 'error');
+                    } else if (err.response?.data?.message) {
+                        Swal.fire('Gagal', err.response.data.message, 'error');
                     } else {
                         Swal.fire('Error', 'Terjadi kesalahan', 'error');
                     }
@@ -403,12 +416,13 @@
                     cancelButtonText: 'Batal'
                 }).then(res => {
                     if (res.isConfirmed) {
-                        axios.delete(`/admin/kuesioner/periode/${id}`)
+                        const fd = new FormData(); fd.append('_method', 'DELETE');
+                        axios.post(`/admin/kuesioner/periode/${id}`, fd)
                             .then(res => {
-                                if (res.data.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload());
-                                else Swal.fire('Gagal', res.data.message, 'error');
+                                if (res.data?.success) Swal.fire('Terhapus!', res.data.message, 'success').then(() => location.reload());
+                                else Swal.fire('Gagal', res.data?.message || 'Gagal', 'error');
                             })
-                            .catch(() => Swal.fire('Error', 'Terjadi kesalahan', 'error'));
+                            .catch(err => { const msg = err.response?.data?.message || 'Terjadi kesalahan'; Swal.fire('Error', msg, 'error'); });
                     }
                 });
             });

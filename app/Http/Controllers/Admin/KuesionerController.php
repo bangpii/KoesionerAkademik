@@ -47,7 +47,13 @@ class KuesionerController extends Controller
      */
     public function storePeriode(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $data = $request->all();
+        // Normalize empty target_prodi_id to null so 'nullable|exists' works
+        if (array_key_exists('target_prodi_id', $data) && $data['target_prodi_id'] === '') {
+            $data['target_prodi_id'] = null;
+        }
+
+        $validator = Validator::make($data, [
             'nama_periode' => 'required|string|max:100',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
@@ -63,23 +69,27 @@ class KuesionerController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $periode = KuesionerPeriode::create($request->only([
-            'nama_periode',
-            'tanggal_mulai',
-            'tanggal_selesai',
-            'status',
-            'target_role',
-            'target_jurusan',
-            'target_prodi_id',
-            'target_jenjang',
-            'tujuan'
-        ]));
+        try {
+            $periode = KuesionerPeriode::create([
+                'nama_periode' => $data['nama_periode'],
+                'tanggal_mulai' => $data['tanggal_mulai'],
+                'tanggal_selesai' => $data['tanggal_selesai'],
+                'status' => $data['status'],
+                'target_role' => $data['target_role'],
+                'target_jurusan' => $data['target_jurusan'] ?? null,
+                'target_prodi_id' => $data['target_prodi_id'] ?? null,
+                'target_jenjang' => $data['target_jenjang'],
+                'tujuan' => $data['tujuan'] ?? null,
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Periode berhasil ditambahkan',
-            'data' => $periode
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Periode berhasil ditambahkan',
+                'data' => $periode
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menyimpan periode: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -88,8 +98,12 @@ class KuesionerController extends Controller
     public function updatePeriode(Request $request, $id)
     {
         $periode = KuesionerPeriode::findOrFail($id);
+        $data = $request->all();
+        if (array_key_exists('target_prodi_id', $data) && $data['target_prodi_id'] === '') {
+            $data['target_prodi_id'] = null;
+        }
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($data, [
             'nama_periode' => 'required|string|max:100',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
@@ -105,23 +119,27 @@ class KuesionerController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $periode->update($request->only([
-            'nama_periode',
-            'tanggal_mulai',
-            'tanggal_selesai',
-            'status',
-            'target_role',
-            'target_jurusan',
-            'target_prodi_id',
-            'target_jenjang',
-            'tujuan'
-        ]));
+        try {
+            $periode->update([
+                'nama_periode' => $data['nama_periode'],
+                'tanggal_mulai' => $data['tanggal_mulai'],
+                'tanggal_selesai' => $data['tanggal_selesai'],
+                'status' => $data['status'],
+                'target_role' => $data['target_role'],
+                'target_jurusan' => $data['target_jurusan'] ?? null,
+                'target_prodi_id' => $data['target_prodi_id'] ?? null,
+                'target_jenjang' => $data['target_jenjang'],
+                'tujuan' => $data['tujuan'] ?? null,
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Periode berhasil diperbarui',
-            'data' => $periode
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Periode berhasil diperbarui',
+                'data' => $periode
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal memperbarui periode: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -129,12 +147,13 @@ class KuesionerController extends Controller
      */
     public function destroyPeriode($id)
     {
-        $periode = KuesionerPeriode::findOrFail($id);
-        $periode->delete();
-        return response()->json([
-            'success' => true,
-            'message' => 'Periode berhasil dihapus'
-        ]);
+        try {
+            $periode = KuesionerPeriode::findOrFail($id);
+            $periode->delete();
+            return response()->json(['success' => true, 'message' => 'Periode berhasil dihapus']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menghapus periode: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -142,15 +161,19 @@ class KuesionerController extends Controller
      */
     public function togglePeriodeActive($id)
     {
-        $periode = KuesionerPeriode::findOrFail($id);
-        $periode->is_active = !$periode->is_active;
-        $periode->save();
+        try {
+            $periode = KuesionerPeriode::findOrFail($id);
+            $periode->is_active = !$periode->is_active;
+            $periode->save();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Status periode berhasil diubah',
-            'is_active' => $periode->is_active
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Status periode berhasil diubah',
+                'is_active' => $periode->is_active
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal mengubah status periode: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -158,18 +181,22 @@ class KuesionerController extends Controller
      */
     public function setActivePeriode($id)
     {
-        // Nonaktifkan semua periode
-        KuesionerPeriode::query()->update(['is_active' => false]);
+        try {
+            // Nonaktifkan semua periode
+            KuesionerPeriode::query()->update(['is_active' => false]);
 
-        // Aktifkan periode yang dipilih
-        $periode = KuesionerPeriode::findOrFail($id);
-        $periode->is_active = true;
-        $periode->save();
+            // Aktifkan periode yang dipilih
+            $periode = KuesionerPeriode::findOrFail($id);
+            $periode->is_active = true;
+            $periode->save();
 
-        return response()->json([
-            'success' => true,
-            'message' => "Periode {$periode->nama_periode} diaktifkan"
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => "Periode {$periode->nama_periode} diaktifkan"
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal mengaktifkan periode: ' . $e->getMessage()], 500);
+        }
     }
 
     // ==================== PENGATURAN GLOBAL ====================
@@ -189,14 +216,18 @@ class KuesionerController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        SystemSetting::set('kuesioner_status', $request->kuesioner_status);
-        SystemSetting::set('target_jurusan', $request->target_jurusan ?? '');
-        SystemSetting::set('tujuan_kuesioner', $request->tujuan_kuesioner ?? '');
+        try {
+            SystemSetting::set('kuesioner_status', $request->kuesioner_status);
+            SystemSetting::set('target_jurusan', $request->target_jurusan ?? '');
+            SystemSetting::set('tujuan_kuesioner', $request->tujuan_kuesioner ?? '');
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pengaturan global berhasil disimpan'
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengaturan global berhasil disimpan'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menyimpan pengaturan: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -204,14 +235,18 @@ class KuesionerController extends Controller
      */
     public function toggleGlobalStatus()
     {
-        $current = SystemSetting::get('kuesioner_status', 'closed');
-        $new = $current === 'open' ? 'closed' : 'open';
-        SystemSetting::set('kuesioner_status', $new);
-        return response()->json([
-            'success' => true,
-            'status' => $new,
-            'message' => "Status kuesioner sekarang " . ($new === 'open' ? 'Terbuka' : 'Tertutup')
-        ]);
+        try {
+            $current = SystemSetting::get('kuesioner_status', 'closed');
+            $new = $current === 'open' ? 'closed' : 'open';
+            SystemSetting::set('kuesioner_status', $new);
+            return response()->json([
+                'success' => true,
+                'status' => $new,
+                'message' => "Status kuesioner sekarang " . ($new === 'open' ? 'Terbuka' : 'Tertutup')
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal mengubah status global: ' . $e->getMessage()], 500);
+        }
     }
 
     // ==================== API UNTUK DROPDOWN PRODI (CASCADING) ====================
